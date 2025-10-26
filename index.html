@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CipherTalk - End-to-End Encrypted Chat</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Home Page */
+        .home-page {
+            text-align: center;
+            color: white;
+            padding: 50px 20px;
+        }
+
+        .logo {
+            font-size: 3.5em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            animation: fadeInDown 1s;
+        }
+
+        .tagline {
+            font-size: 1.5em;
+            margin-bottom: 40px;
+            opacity: 0.9;
+            animation: fadeIn 1.5s;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin: 50px 0;
+        }
+
+        .feature-card {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: transform 0.3s, box-shadow 0.3s;
+            animation: fadeInUp 1s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .feature-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .network-viz {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.3;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            margin: 10px;
+        }
+
+        .btn-primary {
+            background: white;
+            color: #667eea;
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(255,255,255,0.4);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: white;
+            border: 2px solid white;
+        }
+
+        .btn-secondary:hover {
+            background: white;
+            color: #667eea;
+        }
+
+        /* Auth Pages */
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .auth-box {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 450px;
+            animation: slideIn 0.5s;
+        }
+
+        .auth-box h2 {
+            color: #667eea;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .encryption-indicator {
+            background: #e8f5e9;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+            color: #2e7d32;
+            text-align: center;
+        }
+
+        /* Chat Window */
+        .chat-window {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            height: 100vh;
+            background: white;
+        }
+
+        .sidebar {
+            background: #f5f5f5;
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            background: #667eea;
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sidebar-nav {
+            display: flex;
+            background: white;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .nav-tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .nav-tab.active {
+            border-bottom-color: #667eea;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .chat-list {
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .chat-item {
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            gap: 12px;
+        }
+
+        .chat-item:hover {
+            background: #e8eaf6;
+        }
+
+        .chat-item.active {
+            background: #e8eaf6;
+        }
+
+        .avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.2em;
+            flex-shrink: 0;
+        }
+
+        .chat-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .chat-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .chat-preview {
+            font-size: 0.9em;
+            color: #666;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chat-main {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            background: white;
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-header-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .encryption-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #e8f5e9;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            color: #2e7d32;
+        }
+
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #fafafa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            gap: 10px;
+            animation: messageSlide 0.3s;
+        }
+
+        .message.sent {
+            flex-direction: row-reverse;
+        }
+
+        .message-bubble {
+            max-width: 60%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            position: relative;
+        }
+
+        .message.received .message-bubble {
+            background: white;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .message.sent .message-bubble {
+            background: #667eea;
+            color: white;
+        }
+
+        .message-time {
+            font-size: 0.75em;
+            opacity: 0.7;
+            margin-top: 5px;
+        }
+
+        .voice-message, .media-message {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: rgba(0,0,0,0.05);
+            border-radius: 12px;
+            margin-top: 5px;
+        }
+
+        .play-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #667eea;
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .message-input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 1em;
+            resize: none;
+        }
+
+        .message-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .input-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: none;
+            background: #f5f5f5;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .input-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .input-btn.send {
+            background: #667eea;
+            color: white;
+        }
+
+        .input-btn.send:hover {
+            background: #5568d3;
+        }
+
+        .notification-badge {
+            background: #f44336;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 0.75em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+            top: -5px;
+            right: -5px;
+        }
+
+        .network-info {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.95);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            font-size: 0.85em;
+            max-width: 300px;
+            z-index: 1000;
+        }
+
+        .network-info h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .network-stat {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+            padding: 5px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .ai-chat-indicator {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 5px;
+            padding: 10px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #999;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .blocked-user {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .unblock-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes messageSlide {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .status-online {
+            width: 10px;
+            height: 10px;
+            background: #4caf50;
+            border-radius: 50%;
+            display: inline-block;
+            margin-left: 5px;
+        }
+
+        .media-preview {
+            max-width: 300px;
+            border-radius: 8px;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .chat-window {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                display: none;
+            }
+            
+            .sidebar.mobile-show {
+                display: flex;
+                position: fixed;
+                width: 100%;
+                z-index: 1000;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Network Visualization Canvas -->
+    <canvas class="network-viz" id="networkCanvas"></canvas>
+
+    <!-- Home Page -->
+    <div id="homePage" class="container">
+        <div class="home-page">
+            <div class="logo">🔐 CipherTalk</div>
+            <div class="tagline">End-to-End Encrypted Communication</div>
+            
+            <div class="features">
+                <div class="feature-card clickable" data-title="256-bit Encryption" data-content="CipherTalk uses AES-256-GCM for message payloads and RSA for key exchange. Each message uses a unique IV and authenticated encryption to prevent tampering.">
+                    <div class="feature-icon">🔒</div>
+                    <h3>256-bit Encryption</h3>
+                    <p>Military-grade AES encryption for all messages</p>
+                </div>
+                <div class="feature-card clickable" data-title="P2P Architecture" data-content="Peer-to-peer connections are established using WebRTC when possible, minimizing server relay and improving privacy and latency.">
+                    <div class="feature-icon">🌐</div>
+                    <h3>P2P Architecture</h3>
+                    <p>Direct peer-to-peer connections via WebRTC</p>
+                </div>
+                <div class="feature-card clickable" data-title="Voice & Video" data-content="Secure voice and video calls are negotiated with DTLS-SRTP over WebRTC. Media is end-to-end encrypted during transit.">
+                    <div class="feature-icon">🎤</div>
+                    <h3>Voice & Video</h3>
+                    <p>HD voice messages and video calls</p>
+                </div>
+                <div class="feature-card clickable" data-title="AI Assistant" data-content="An encrypted AI assistant provides local/privacy-preserving suggestions. Conversations remain end-to-end encrypted and are processed only with consent.">
+                    <div class="feature-icon">🤖</div>
+                    <h3>AI Assistant</h3>
+                    <p>Encrypted AI chat for secure assistance</p>
+                </div>
+                <div class="feature-card clickable" data-title="Multi-Platform" data-content="CipherTalk syncs messages across devices when you opt-in. Transport uses TLS and secure device pairing to protect keys.">
+                    <div class="feature-icon">📱</div>
+                    <h3>Multi-Platform</h3>
+                    <p>Seamless sync across all devices via TCP/IP</p>
+                </div>
+                <div class="feature-card clickable" data-title="Low Latency" data-content="Real-time messaging relies on optimized transports and connection keep-alives to reduce latency under varying network conditions.">
+                    <div class="feature-icon">🚀</div>
+                    <h3>Low Latency</h3>
+                    <p>UDP protocol for real-time communication</p>
+                </div>
+                <div class="feature-card clickable" data-title="What is Computer Networking?" data-content="Computer networking is the practice of connecting computers and devices to share resources and exchange information using protocols such as TCP/IP. Networks can be local (LAN) or wide-area (WAN).">
+                    <div class="feature-icon">🖧</div>
+                    <h3>What is Computer Networking?</h3>
+                    <p>Connecting devices so they can communicate and share data securely and efficiently.</p>
+                </div>
+
+                <div class="feature-card clickable" data-title="Network Types & Topologies" data-content="Common network types: LAN, WAN, PAN. Topologies include star, mesh, bus and ring. Each topology impacts resilience, latency and cost.">
+                    <div class="feature-icon">📡</div>
+                    <h3>Network Types & Topologies</h3>
+                    <p>Learn about LAN, WAN, mesh and how topology affects performance.</p>
+                </div>
+            </div>
+            <div style="margin-top: 50px;">
+                <button class="btn btn-primary" onclick="showPage('signup')">Get Started</button>
+                <button class="btn btn-secondary" onclick="showPage('login')">Sign In</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sign Up Page -->
+    <div id="signupPage" class="auth-container hidden">
+        <div class="auth-box">
+            <h2>Create Your Account</h2>
+            <div class="encryption-indicator">
+                🔐 All data encrypted with RSA-2048 key exchange
+            </div>
+            <form onsubmit="handleSignup(event)">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="signupName" required>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="signupEmail" required>
+                </div>
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="signupUsername" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="signupPassword" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Create Account</button>
+            </form>
+            <p style="text-align: center; margin-top: 20px;">
+                Already have an account? <a href="#" onclick="showPage('login')" style="color: #667eea;">Sign In</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Login Page -->
+    <div id="loginPage" class="auth-container hidden">
+        <div class="auth-box">
+            <h2>Welcome Back</h2>
+            <div class="encryption-indicator">
+                🔐 Secure HTTPS/TLS 1.3 Connection
+            </div>
+            <form onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>Username or Email</label>
+                    <input type="text" id="loginUsername" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In</button>
+            </form>
+            <p style="text-align: center; margin-top: 20px;">
+                Don't have an account? <a href="#" onclick="showPage('signup')" style="color: #667eea;">Sign Up</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Chat Window -->
+    <div id="chatWindow" class="chat-window hidden">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div>
+                    <strong id="currentUserName">User</strong>
+                    <div style="font-size: 0.85em; opacity: 0.9;">Online</div>
+                </div>
+                <div style="position: relative;">
+                    <button class="input-btn" onclick="showNotifications()" style="background: rgba(255,255,255,0.2);">
+                        🔔
+                        <span class="notification-badge" id="notifBadge" style="display: none;">3</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-nav">
+                <div class="nav-tab active" onclick="switchTab('chats')">💬 Chats</div>
+                <div class="nav-tab" onclick="switchTab('blocked')">🚫 Blocked</div>
+            </div>
+
+            <div class="chat-list" id="chatList">
+                <!-- Chat items will be populated here -->
+            </div>
+        </div>
+
+        <!-- Main Chat Area -->
+        <div class="chat-main">
+            <div class="chat-header">
+                <div class="chat-header-info">
+                    <div class="avatar" id="currentChatAvatar">AI</div>
+                    <div>
+                        <div class="chat-name" id="currentChatName">Select a chat</div>
+                        <div class="encryption-status">
+                            🔒 End-to-End Encrypted
+                        </div>
+                    </div>
+                </div>
+                <div id="aiIndicator" class="ai-chat-indicator hidden">
+                    🤖 AI Assistant
+                </div>
+            </div>
+
+            <div class="messages-area" id="messagesArea">
+                <div style="text-align: center; color: #999; padding: 50px 20px;">
+                    Select a chat to start messaging
+                </div>
+            </div>
+
+            <div class="message-input-area">
+                <button class="input-btn" onclick="attachFile()">📎</button>
+                <button class="input-btn" onclick="startVoiceRecording()">🎤</button>
+                <button class="input-btn" onclick="startVideoCall()">📹</button>
+                <input type="text" class="message-input" id="messageInput" placeholder="Type a message..." onkeypress="handleKeyPress(event)">
+                <button class="input-btn send" onclick="sendMessage()">✈️</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Network Info Panel -->
+    <div class="network-info hidden" id="networkInfo">
+        <h4>Network Statistics</h4>
+        <div class="network-stat">
+            <span>Protocol:</span>
+            <span><strong>WebSocket/WSS</strong></span>
+        </div>
+        <div class="network-stat">
+            <span>Encryption:</span>
+            <span><strong>AES-256-GCM</strong></span>
+        </div>
+        <div class="network-stat">
+            <span>Latency:</span>
+            <span id="latency"><strong>23ms</strong></span>
+        </div>
+        <div class="network-stat">
+            <span>Data Sent:</span>
+            <span id="dataSent"><strong>2.4 MB</strong></span>
+        </div>
+        <div class="network-stat">
+            <span>Connection:</span>
+            <span><strong>🟢 Secure</strong></span>
+        </div>
+    </div>
+
+    <!-- Notifications Modal -->
+    <div class="modal" id="notificationsModal">
+        <div class="modal-content">
+            <h2>Notifications</h2>
+            <div id="notificationsList">
+                <div class="chat-item">
+                    <div class="avatar">J</div>
+                    <div class="chat-info">
+                        <div class="chat-name">John Doe</div>
+                        <div class="chat-preview">Sent you a message</div>
+                    </div>
+                </div>
+                <div class="chat-item">
+                    <div class="avatar">S</div>
+                    <div class="chat-info">
+                        <div class="chat-name">Sarah Smith</div>
+                        <div class="chat-preview">Mentioned you in a group</div>
+                    </div>
+                </div>
+            </div>
+            <button class="btn btn-primary" style="width: 100%; margin-top: 20px;" onclick="closeModal()">Close</button>
+        </div>
+    </div>
+
+    <!-- Box Content Modal (for clicking homepage boxes) -->
+    <div class="modal" id="boxContentModal">
+        <div class="modal-content">
+            <h2>Title</h2>
+            <div class="box-content" style="margin-top: 10px; white-space: pre-wrap; color: #333;">Content will appear here.</div>
+            <button class="btn btn-primary" style="width: 100%; margin-top: 20px;" onclick="document.getElementById('boxContentModal').classList.remove('active')">Close</button>
+        </div>
+    </div>
+
+    <!-- Hidden file inputs used by the attach icon (mobile-friendly) -->
+    <input type="file" id="imageInput" accept="image/*" capture="environment" multiple class="hidden">
+    <input type="file" id="fileInput" accept=".pdf,.doc,.docx,application/*,video/*,audio/*" multiple class="hidden">
+
+    <script>
+        // State Management
+        let currentUser = null;
+        let currentChat = null;
+        let isRecording = false;
+        let recordingStartTime = null;
+
+        // Sample data
+        const users = {
+            'demo': { password: 'demo123', name: 'Demo User' }
+        };
+
+        const chats = [
+            { id: 1, name: 'Alice Johnson', avatar: 'A', lastMessage: 'See you tomorrow!', isAI: false, blocked: false },
+            { id: 2, name: 'Bob Smith', avatar: 'B', lastMessage: 'Thanks for the update', isAI: false, blocked: false },
+            { id: 3, name: 'CipherAI Assistant', avatar: '🤖', lastMessage: 'How can I help you?', isAI: true, blocked: false },
+            { id: 4, name: 'Carol White', avatar: 'C', lastMessage: 'Got it!', isAI: false, blocked: false },
+            { id: 5, name: 'David Lee', avatar: 'D', lastMessage: 'Meeting at 3 PM', isAI: false, blocked: false }
+        ];
+
+        const messages = {
+            1: [
+                { text: 'Hey! How are you?', sent: false, time: '10:30 AM' },
+                { text: 'I\'m doing great! Thanks for asking.', sent: true, time: '10:32 AM' },
+                { text: 'See you tomorrow!', sent: false, time: '10:35 AM' }
+            ],
+            3: [
+                { text: 'Hello! I\'m your AI assistant. I can help you with encrypted conversations.', sent: false, time: '9:00 AM' }
+            ]
+        };
+
+        // Network Visualization
+        const canvas = document.getElementById('networkCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const nodes = [];
+        const nodeCount = 30;
+
+        for (let i = 0; i < nodeCount; i++) {
+            nodes.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                vx: (Math.random() - 0.5) * 0.5,
+                vy: (Math.random() - 0.5) * 0.5,
+                radius: 2
+            });
+        }
+
+        function animateNetwork() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            nodes.forEach(node => {
+                node.x += node.vx;
+                node.y += node.vy;
+                
+                if (node.x < 0 || node.x > canvas.width) node.vx *= -1;
+                if (node.y < 0 || node.y > canvas.height) node.vy *= -1;
+                
+                ctx.beginPath();
+                ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.fill();
+            });
+            
+            nodes.forEach((node, i) => {
+                nodes.slice(i + 1).forEach(otherNode => {
+                    const dx = node.x - otherNode.x;
+                    const dy = node.y - otherNode.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < 150) {
+                        ctx.beginPath();
+                        ctx.moveTo(node.x, node.y);
+                        ctx.lineTo(otherNode.x, otherNode.y);
+                        ctx.strokeStyle = `rgba(255, 255, 255, ${0.2 * (1 - distance / 150)})`;
+                        ctx.stroke();
+                    }
+                });
+            });
+            
+            requestAnimationFrame(animateNetwork);
+        }
+
+        animateNetwork();
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // Page Navigation
+        function showPage(page) {
+            document.querySelectorAll('.container, .auth-container, .chat-window').forEach(el => {
+                el.classList.add('hidden');
+            });
+            
+            if (page === 'home') {
+                document.getElementById('homePage').classList.remove('hidden');
+            } else if (page === 'signup') {
+                document.getElementById('signupPage').classList.remove('hidden');
+            } else if (page === 'login') {
+                document.getElementById('loginPage').classList.remove('hidden');
+            } else if (page === 'chat') {
+                document.getElementById('chatWindow').classList.remove('hidden');
+                document.getElementById('networkInfo').classList.remove('hidden');
+                loadChats();
+            }
+        }
+
+        // Authentication
+        function handleSignup(e) {
+            e.preventDefault();
+            const name = document.getElementById('signupName').value;
+            const username = document.getElementById('signupUsername').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+            
+            users[username] = { password, name, email };
+            currentUser = { username, name };
+            
+            alert('Account created successfully! Generating encryption keys...');
+            setTimeout(() => {
+                showPage('chat');
+                document.getElementById('currentUserName').textContent = name;
+            }, 1000);
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            if (users[username] && users[username].password === password) {
+                currentUser = { username, name: users[username].name };
+                document.getElementById('currentUserName').textContent = users[username].name;
+                showPage('chat');
+            } else {
+                alert('Invalid credentials! Try username: demo, password: demo123');
+            }
+        }
+
+        // Chat Management
+        function loadChats() {
+            const chatList = document.getElementById('chatList');
+            chatList.innerHTML = '';
+            
+            chats.filter(chat => !chat.blocked).forEach(chat => {
+                const chatItem = document.createElement('div');
+                chatItem.className = 'chat-item';
+                chatItem.onclick = () => openChat(chat);
+                
+                chatItem.innerHTML = `
+                    <div class="avatar">${chat.avatar}</div>
+                    <div class="chat-info">
+                        <div class="chat-name">
+                            ${chat.name}
+                            ${!chat.isAI ? '<span class="status-online"></span>' : ''}
+                        </div>
+                        <div class="chat-preview">${chat.lastMessage}</div>
+                    </div>
+                `;
+                
+                chatList.appendChild(chatItem);
+            });
+        }
+
+        function openChat(chat) {
+            currentChat = chat;
+            document.getElementById('currentChatName').textContent = chat.name;
+            document.getElementById('currentChatAvatar').textContent = chat.avatar;
+            
+            if (chat.isAI) {
+                document.getElementById('aiIndicator').classList.remove('hidden');
+            } else {
+                document.getElementById('aiIndicator').classList.add('hidden');
+            }
+            
+            document.querySelectorAll('.chat-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+            
+            loadMessages(chat.id);
+            simulateNetworkActivity();
+        }
+
+        function loadMessages(chatId) {
+            const messagesArea = document.getElementById('messagesArea');
+            messagesArea.innerHTML = '';
+            
+            const chatMessages = messages[chatId] || [];
+            
+            chatMessages.forEach(msg => {
+                addMessageToUI(msg);
+            });
+            
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+        }
+
+        function addMessageToUI(msg) {
+            const messagesArea = document.getElementById('messagesArea');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${msg.sent ? 'sent' : 'received'}`;
+            
+            let content = `
+                <div class="avatar">${msg.sent ? currentUser.name[0] : currentChat.avatar}</div>
+                <div>
+                    <div class="message-bubble">
+                        ${msg.text}
+            `;
+            
+            if (msg.voice) {
+                content += `
+                    <div class="voice-message">
+                        <button class="play-btn" onclick="playVoice(this)">▶</button>
+                        <div style="flex: 1; height: 4px; background: rgba(0,0,0,0.1); border-radius: 2px; position: relative;">
+                            <div style="width: 0%; height: 100%; background: #667eea; border-radius: 2px;" class="voice-progress"></div>
+                        </div>
+                        <span style="font-size: 0.85em;">${msg.duration || '0:05'}</span>
+                    </div>
+                `;
+            }
+            
+            if (msg.image) {
+                content += `<img src="${msg.image}" class="media-preview" alt="Image">`;
+            }
+            
+            if (msg.video) {
+                content += `
+                    <div class="media-message">
+                        <button class="play-btn" onclick="playVideo()">▶</button>
+                        <span>Video message</span>
+                    </div>
+                `;
+            }
+            
+            content += `
+                        <div class="message-time">${msg.time}</div>
+                    </div>
+                </div>
+            `;
+            
+            messageDiv.innerHTML = content;
+            messagesArea.appendChild(messageDiv);
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            
+            if (!text || !currentChat) return;
+            
+            const now = new Date();
+            const time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            
+            const msg = { text, sent: true, time };
+            
+            if (!messages[currentChat.id]) {
+                messages[currentChat.id] = [];
+            }
+            messages[currentChat.id].push(msg);
+            
+            addMessageToUI(msg);
+            input.value = '';
+            
+            const messagesArea = document.getElementById('messagesArea');
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+            
+            // Simulate network packet transmission
+            simulateNetworkActivity();
+            
+            // Simulate response for AI chat
+            if (currentChat.isAI) {
+                setTimeout(() => {
+                    showTypingIndicator();
+                    setTimeout(() => {
+                        hideTypingIndicator();
+                        const aiResponse = generateAIResponse(text);
+                        const aiMsg = { text: aiResponse, sent: false, time };
+                        messages[currentChat.id].push(aiMsg);
+                        addMessageToUI(aiMsg);
+                        messagesArea.scrollTop = messagesArea.scrollHeight;
+                    }, 2000);
+                }, 500);
+            } else {
+                // Simulate user response
+                setTimeout(() => {
+                    const responses = [
+                        'Got it!',
+                        'Thanks for letting me know',
+                        'Sounds good!',
+                        'Sure thing',
+                        'I agree'
+                    ];
+                    const reply = { 
+                        text: responses[Math.floor(Math.random() * responses.length)], 
+                        sent: false, 
+                        time 
+                    };
+                    messages[currentChat.id].push(reply);
+                    addMessageToUI(reply);
+                    messagesArea.scrollTop = messagesArea.scrollHeight;
+                }, 2000);
+            }
+        }
+
+        function generateAIResponse(userMessage) {
+            const responses = {
+                'hello': 'Hello! I\'m your encrypted AI assistant. All our conversations are secured with end-to-end encryption.',
+                'help': 'I can help you with: \n• Sending encrypted messages\n• Managing contacts\n• Understanding network protocols\n• Privacy and security tips',
+                'how': 'CipherTalk uses AES-256 encryption, WebRTC for peer-to-peer connections, and TLS 1.3 for secure data transmission.',
+                'encryption': 'Your messages are encrypted using military-grade AES-256-GCM encryption. Each message has a unique encryption key derived from your master key using the Signal Protocol.',
+                'default': 'I understand your question. CipherTalk ensures all communications are encrypted end-to-end, meaning only you and your recipient can read the messages. Would you like to know more about our security features?'
+            };
+            
+            const lowerMsg = userMessage.toLowerCase();
+            for (let key in responses) {
+                if (lowerMsg.includes(key)) {
+                    return responses[key];
+                }
+            }
+            return responses.default;
+        }
+
+        function showTypingIndicator() {
+            const messagesArea = document.getElementById('messagesArea');
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message received';
+            typingDiv.id = 'typingIndicator';
+            typingDiv.innerHTML = `
+                <div class="avatar">${currentChat.avatar}</div>
+                <div class="message-bubble">
+                    <div class="typing-indicator">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            `;
+            messagesArea.appendChild(typingDiv);
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) indicator.remove();
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Voice Recording
+        function startVoiceRecording() {
+            if (!currentChat) {
+                alert('Please select a chat first');
+                return;
+            }
+            
+            if (!isRecording) {
+                isRecording = true;
+                recordingStartTime = Date.now();
+                const btn = event.currentTarget;
+                btn.style.background = '#f44336';
+                btn.textContent = '⏹️';
+                
+                alert('🎤 Recording voice message... Click again to stop');
+            } else {
+                isRecording = false;
+                const duration = Math.floor((Date.now() - recordingStartTime) / 1000);
+                const btn = event.currentTarget;
+                btn.style.background = '#f5f5f5';
+                btn.textContent = '🎤';
+                
+                const now = new Date();
+                const time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                
+                const msg = { 
+                    text: 'Voice message', 
+                    sent: true, 
+                    time,
+                    voice: true,
+                    duration: `0:${duration.toString().padStart(2, '0')}`
+                };
+                
+                if (!messages[currentChat.id]) {
+                    messages[currentChat.id] = [];
+                }
+                messages[currentChat.id].push(msg);
+                addMessageToUI(msg);
+                
+                const messagesArea = document.getElementById('messagesArea');
+                messagesArea.scrollTop = messagesArea.scrollHeight;
+                
+                simulateNetworkActivity();
+            }
+        }
+
+        function playVoice(btn) {
+            const progress = btn.parentElement.querySelector('.voice-progress');
+            btn.textContent = '⏸️';
+            
+            let width = 0;
+            const interval = setInterval(() => {
+                width += 2;
+                progress.style.width = width + '%';
+                
+                if (width >= 100) {
+                    clearInterval(interval);
+                    btn.textContent = '▶';
+                    progress.style.width = '0%';
+                }
+            }, 50);
+        }
+
+        // Video Call
+        function startVideoCall() {
+            if (!currentChat) {
+                alert('Please select a chat first');
+                return;
+            }
+            
+            if (currentChat.isAI) {
+                alert('📹 Video calls are not available with AI assistant');
+                return;
+            }
+            
+            alert('📹 Initiating secure video call with ' + currentChat.name + '...\n\nConnection: WebRTC P2P\nEncryption: DTLS-SRTP\nCodec: VP9');
+            
+            setTimeout(() => {
+                const now = new Date();
+                const time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                
+                const msg = { 
+                    text: 'Video call started', 
+                    sent: true, 
+                    time,
+                    video: true
+                };
+                
+                if (!messages[currentChat.id]) {
+                    messages[currentChat.id] = [];
+                }
+                messages[currentChat.id].push(msg);
+                addMessageToUI(msg);
+                
+                const messagesArea = document.getElementById('messagesArea');
+                messagesArea.scrollTop = messagesArea.scrollHeight;
+            }, 1000);
+        }
+
+        function playVideo() {
+            alert('▶️ Playing video message...');
+        }
+
+        // File Attachment (mobile-friendly)
+        function attachFile() {
+            if (!currentChat) {
+                alert('Please select a chat first');
+                return;
+            }
+
+            const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+
+            if (isMobile) {
+                // On mobile show a simple native choice: OK -> Gallery/Camera, Cancel -> Files
+                const useGallery = confirm('Open Camera/Gallery?\nPress OK for Camera/Gallery, Cancel for Files.');
+                if (useGallery) {
+                    document.getElementById('imageInput').click();
+                } else {
+                    document.getElementById('fileInput').click();
+                }
+            } else {
+                // Desktop fallback: ask which picker to open
+                const fileType = prompt('Select file type:\n1. Image\n2. File\n\nEnter number:');
+                if (fileType === '1') {
+                    document.getElementById('imageInput').click();
+                } else {
+                    document.getElementById('fileInput').click();
+                }
+            }
+        }
+
+        // Handle image input (preview + send)
+        document.getElementById('imageInput').addEventListener('change', function (e) {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+
+            files.forEach(file => {
+                if (!file.type.startsWith('image/')) return;
+
+                const url = URL.createObjectURL(file);
+                const now = new Date();
+                const time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+                const msg = {
+                    text: 'Shared an image',
+                    sent: true,
+                    time,
+                    image: url
+                };
+
+                if (!messages[currentChat.id]) messages[currentChat.id] = [];
+                messages[currentChat.id].push(msg);
+                addMessageToUI(msg);
+
+                const messagesArea = document.getElementById('messagesArea');
+                messagesArea.scrollTop = messagesArea.scrollHeight;
+
+                simulateNetworkActivity();
+            });
+
+            // reset so same file can be selected again
+            e.target.value = '';
+        });
+
+        // Handle generic file input
+        document.getElementById('fileInput').addEventListener('change', function (e) {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+
+            files.forEach(file => {
+                const now = new Date();
+                const time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+                const msg = {
+                    text: `Shared file: ${file.name}`,
+                    sent: true,
+                    time
+                };
+
+                if (!messages[currentChat.id]) messages[currentChat.id] = [];
+                messages[currentChat.id].push(msg);
+                addMessageToUI(msg);
+
+                simulateNetworkActivity();
+            });
+
+            e.target.value = '';
+            alert('📎 File(s) attached and encrypted.');
+        });
+
+        // Initialize clickable feature cards on home page to open modal
+        function initFeatureCards() {
+            document.querySelectorAll('.feature-card.clickable').forEach(card => {
+                card.style.cursor = 'pointer';
+                card.addEventListener('click', function () {
+                    const title = card.dataset.title || (card.querySelector('h3') ? card.querySelector('h3').textContent : 'Info');
+                    const content = card.dataset.content || (card.querySelector('p') ? card.querySelector('p').textContent : '');
+                    openBoxContent(title, content);
+                });
+            });
+        }
+
+        function openBoxContent(title, content) {
+            const modal = document.getElementById('boxContentModal');
+            modal.querySelector('h2').textContent = title;
+            modal.querySelector('.box-content').textContent = content;
+            modal.classList.add('active');
+        }
+
+        // Close box modal when clicking outside content
+        document.getElementById('boxContentModal').addEventListener('click', function (e) {
+            if (e.target === this) this.classList.remove('active');
+        });
+
+        // Run init after DOM is ready (script is at end but ensure)
+        try { initFeatureCards(); } catch (err) { /* ignore if DOM not ready */ }
+
+        // Tab Switching
+        function switchTab(tab) {
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            
+            const chatList = document.getElementById('chatList');
+            chatList.innerHTML = '';
+            
+            if (tab === 'chats') {
+                loadChats();
+            } else if (tab === 'blocked') {
+                const blockedChats = chats.filter(chat => chat.blocked);
+                
+                if (blockedChats.length === 0) {
+                    chatList.innerHTML = '<div style="text-align: center; padding: 50px 20px; color: #999;">No blocked users</div>';
+                } else {
+                    blockedChats.forEach(chat => {
+                        const item = document.createElement('div');
+                        item.className = 'blocked-user';
+                        item.innerHTML = `
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <div class="avatar">${chat.avatar}</div>
+                                <div>${chat.name}</div>
+                            </div>
+                            <button class="unblock-btn" onclick="unblockUser(${chat.id})">Unblock</button>
+                        `;
+                        chatList.appendChild(item);
+                    });
+                }
+            }
+        }
+
+        function unblockUser(chatId) {
+            const chat = chats.find(c => c.id === chatId);
+            if (chat) {
+                chat.blocked = false;
+                switchTab('blocked');
+                alert(`${chat.name} has been unblocked!`);
+            }
+        }
+
+        // Notifications
+        function showNotifications() {
+            document.getElementById('notificationsModal').classList.add('active');
+            document.getElementById('notifBadge').style.display = 'none';
+        }
+
+        function closeModal() {
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.classList.remove('active');
+            });
+        }
+
+        // Network Activity Simulation
+        function simulateNetworkActivity() {
+            const latencyEl = document.getElementById('latency');
+            const dataSentEl = document.getElementById('dataSent');
+            
+            // Simulate varying latency
+            const latency = Math.floor(Math.random() * 30) + 15;
+            latencyEl.innerHTML = `<strong>${latency}ms</strong>`;
+            
+            // Simulate data transfer
+            const currentData = parseFloat(dataSentEl.textContent);
+            const newData = (currentData + Math.random() * 0.1).toFixed(1);
+            dataSentEl.innerHTML = `<strong>${newData} MB</strong>`;
+        }
+
+        // Initialize with demo account
+        users['demo'] = { password: 'demo123', name: 'Demo User', email: 'demo@ciphertalk.com' };
+
+        // Show notification badge
+        document.getElementById('notifBadge').style.display = 'flex';
+
+        // Simulate network activity every 3 seconds
+        setInterval(() => {
+            if (!document.getElementById('chatWindow').classList.contains('hidden')) {
+                const latency = Math.floor(Math.random() * 20) + 15;
+                document.getElementById('latency').innerHTML = `<strong>${latency}ms</strong>`;
+            }
+        }, 3000);
+    </script>
+</body>
+</html>
